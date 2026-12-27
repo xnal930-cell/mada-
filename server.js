@@ -4,7 +4,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 const geoip = require('geoip-lite');
 
-const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const page = fs.readFileSync(path.join(__dirname, 'index.html'));
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(page);
