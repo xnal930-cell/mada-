@@ -1,0 +1,1 @@
+{"name":"mada-chat","version":"1.0.0","scripts":{"start":"node server.js"},"dependencies":{"geoip-lite":"^1.4.10","ws":"^8.18.0"}}

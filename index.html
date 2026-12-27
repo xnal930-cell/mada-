@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدى | تعرّف على شخص من العالم</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#152447;--teal:#0b8577;--sun:#ffb547;--bg:#eef3f8;--card:#fff;--text:#152447;--muted:#5d6b85}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1730;--card:#17264a;--text:#eef3ff;--muted:#a7b4cf}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Alexandria,Tahoma,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
+.logo{font-weight:800;font-size:1.6rem}.logo i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sun);margin-inline-start:6px}
+small,#online{color:var(--muted)}
+main{flex:1;min-height:0;width:100%;max-width:720px;margin:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}
+#home{margin:auto;text-align:center}
+h1{font-size:clamp(1.7rem,7vw,2.9rem);line-height:1.5;font-weight:800}
+#home p{color:var(--muted);line-height:1.9;margin:12px 0 22px}
+label{display:block;margin-bottom:18px;font-size:.9rem}
+button{font:600 1rem Alexandria,Tahoma,sans-serif;border:0;border-radius:12px;padding:13px 22px;cursor:pointer;background:var(--teal);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ghost{background:var(--card);color:var(--text)}
+#chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.route{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:18px;padding:14px 18px}
+.route div{text-align:center;min-width:90px;font-size:.85rem}.route b{display:block;font-size:2rem}
+.route hr{flex:1;border:0;border-top:3px dashed var(--sun)}
+#status{text-align:center;color:var(--muted);font-size:.9rem}
+#log{flex:1;overflow-y:auto;background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:10px 14px;border-radius:16px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap;background:var(--bg);align-self:flex-end}
+.msg.me{background:var(--teal);color:#fff;align-self:flex-start}
+form,.actions{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 16px;border-radius:12px;border:1px solid #8b98b355;background:var(--card);color:var(--text)}
+.actions button{flex:1}
+</style>
+</head>
+<body>
+<header><div class="logo">مدى<i></i></div><span id="online"></span></header>
+<main>
+<section id="home">
+<h1>شخص جديد<br>من أي مكان في العالم</h1>
+<p>دردشة نصية مجانية، بدون تسجيل وبدون أسماء.<br>لا تشارك معلوماتك الشخصية، وأبلغ عن أي إساءة.</p>
+<label><input type="checkbox" id="age"> عمري 18 سنة أو أكثر</label>
+<button id="start" disabled>ابدأ المحادثة</button>
+</section>
+<section id="chat" hidden>
+<div class="route"><div><b id="myFlag">🌍</b><span id="myName">أنت</span></div><hr><div><b id="pFlag">❔</b><span id="pName">الطرف الآخر</span></div></div>
+<div id="status" role="status"></div>
+<div id="log" aria-live="polite"></div>
+<form id="form"><input type="text" id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off"><button id="send">إرسال</button></form>
+<div class="actions"><button id="next">الشخص التالي</button><button id="report" class="ghost">إبلاغ</button><button id="stop" class="ghost">إنهاء</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let ws,paired=false;
+const names=new Intl.DisplayNames(['ar'],{type:'region'});
+const flag=c=>c?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt())):'🌍';
+const name=c=>c?names.of(c):'دولة غير معروفة';
+function ready(on){paired=on;$('send').disabled=$('report').disabled=!on}
+function add(t,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=t;$('log').append(d);$('log').scrollTop=1e9}
+function search(msg){ready(false);$('log').replaceChildren();$('pFlag').textContent='❔';$('pName').textContent='جاري البحث';$('status').textContent=msg||'نبحث لك عن شخص…';ws.send(JSON.stringify({type:'find'}))}
+function show(chat){$('home').hidden=chat;$('chat').hidden=!chat}
+function connect(){
+ show(true);ready(false);$('status').textContent='جاري الاتصال…';$('next').disabled=true;
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='hello'){$('myFlag').textContent=flag(m.country);$('myName').textContent=name(m.country);$('next').disabled=false;search()}
+  if(m.type==='online')$('online').textContent='المتصلون الآن: '+m.count;
+  if(m.type==='paired'){ready(true);$('pFlag').textContent=flag(m.country);$('pName').textContent=name(m.country);$('status').textContent='تم الاتصال، قل مرحبًا';$('text').focus()}
+  if(m.type==='msg')add(m.text);
+  if(m.type==='left'){ready(false);$('status').textContent='غادر الطرف الآخر. اضغط «الشخص التالي»'}
+ };
+ ws.onclose=()=>{ready(false);$('next').disabled=true;$('status').textContent='انقطع الاتصال. اضغط «إنهاء» ثم ابدأ من جديد'};
+}
+$('age').onchange=e=>$('start').disabled=!e.target.checked;
+$('start').onclick=connect;
+$('next').onclick=()=>search();
+$('stop').onclick=()=>{ws.onclose=null;ws.close();$('log').replaceChildren();$('online').textContent='';show(false)};
+$('report').onclick=()=>{ws.send(JSON.stringify({type:'report'}));search('تم الإبلاغ. نبحث عن شخص آخر…')};
+$('form').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t||!paired)return;ws.send(JSON.stringify({type:'msg',text:t}));add(t,true);$('text').value=''};
+</script>
+</body>
+</html>
